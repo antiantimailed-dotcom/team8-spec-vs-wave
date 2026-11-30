@@ -111,8 +111,9 @@ def test_set(setting: dict, limit: int | None):
     files = split_files(setting["dataset"], setting["split"], setting["size"])
     labels = fma_labels() if setting["dataset"] == "fma_small" else None
     ids = [c for c in read_ids(files["test"]) if cache_path(setting["dataset"], c).exists()]
-    if limit:
-        ids = ids[:limit]
+    if limit and limit < len(ids):        # spread across the (genre-sorted) list, not just the first genre
+        pick = np.sort(np.random.default_rng(0).choice(len(ids), size=limit, replace=False))
+        ids = [ids[i] for i in pick]
     y = np.array([label_of(setting["dataset"], c, labels) for c in ids])
     return ids, y
 

@@ -44,10 +44,10 @@ Reference shares below 1 kHz: mel scale (128 bands) 30%, linear scale 9%. A chan
 
 | Layer | Trained: tuned channels | Trained: median preferred | Trained: below 1 kHz | Untrained: tuned channels | Untrained: median preferred | Untrained: below 1 kHz |
 |---|---|---|---|---|---|---|
-| stem | 175 of 384 (46%) | 10,000 Hz | 0% | 19 of 384 (5%) | 10,000 Hz | 0% |
-| block 1 | 245 of 384 (64%) | 8,640 Hz | 0% | 95 of 384 (25%) | 4,316 Hz | 9% |
-| block 2 | 204 of 384 (53%) | 6,940 Hz | 4% | 65 of 384 (17%) | 5,181 Hz | 35% |
-| block 3 | 583 of 768 (76%) | 5,374 Hz | 41% | 100 of 768 (13%) | 2,323 Hz | 42% |
+| stem | 177 of 384 (46%) | 10,474 Hz | 0% | 19 of 384 (5%) | 10,474 Hz | 0% |
+| block 1 | 249 of 384 (65%) | 9,039 Hz | 0% | 96 of 384 (25%) | 4,409 Hz | 10% |
+| block 2 | 209 of 384 (54%) | 7,801 Hz | 4% | 65 of 384 (17%) | 5,810 Hz | 37% |
+| block 3 | 591 of 768 (77%) | 5,600 Hz | 40% | 101 of 768 (13%) | 1,237 Hz | 46% |
 
-Read it this way: a learned, mel-like frequency layout shows up as **many more tuned channels than the untrained control**, with a share below 1 kHz near the mel reference rather than the random-tone level.
+At block 3: trained models have 5.9x as many tuned channels as the untrained control (77% vs 13%). Below 1 kHz: trained 40%, untrained 46%, mel reference 30%, random-tone level 60%. Compare trained against untrained, not against the references alone.
 
