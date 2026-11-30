@@ -12,12 +12,13 @@ Part 1, per genre (from runs/<run_id>/predictions.csv), for each setting:
   Writes results/rq3_<setting>.md, results/rq3_per_genre_<setting>.csv,
          figures/rq3_confusion_<setting>.png, figures/rq3_genre_f1_<setting>.png
 
-Part 2, --filters: plays pure sine tones (30 Hz to 10 kHz) through each trained SampleCNN
+Part 2, --filters: plays pure sine tones (30 Hz to just under Nyquist) through each trained SampleCNN
 and records which frequency every channel of the first layers responds to most, counting
 only channels that are clearly tuned to one frequency range. The same probe on untrained
-SampleCNNs (random weights) is the control. A learned, mel-like layout shows up as far more
-tuned channels than the control, with about 30% of them below 1 kHz (mel) rather than the
-9% of a linear scale or the ~60% a random test tone would give.
+SampleCNNs (random weights) is the control. Learned frequency selectivity shows up as far
+more tuned channels than the control. The share below 1 kHz is reported next to the mel
+(~30%), linear (~9%) and random-tone (~60%) references, but only the trained-vs-untrained
+comparison is meaningful; the printed summary is computed from the numbers.
   Writes results/rq3_filter_peaks_<setting>.csv, figures/rq3_filter_response_<setting>.png,
          figures/rq3_filter_peaks_<setting>.png (setting = --filter-setting, default: first of --settings)
 """
@@ -186,7 +187,7 @@ def probe_filters(name: str, n_layers: int, lines: list):
     if runs.empty:
         print("  --filters: no full SampleCNN runs for this setting"); return
     device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
-    freqs = np.geomspace(30, 10000, 160)
+    freqs = np.geomspace(30, 0.95 * SAMPLE_RATE / 2, 160)   # up to ~10.5 kHz, just under Nyquist
     t = np.arange(SLICE) / SAMPLE_RATE
     tones = torch.from_numpy((0.1 * np.sin(2 * np.pi * freqs[:, None] * t[None, :])).astype(np.float32))
     rows, examples = [], {}
@@ -226,9 +227,19 @@ def probe_filters(name: str, n_layers: int, lines: list):
                       f"{tg.peak_hz.median():,.0f} Hz" if len(tg) else "—",
                       f"{100 * np.mean(tg.peak_hz < 1000):.0f}%" if len(tg) else "—"]
         lines.append(f"| {'stem' if L == 0 else f'block {L}'} | " + " | ".join(cells) + " |")
-    lines += ["", "Read it this way: a learned, mel-like frequency layout shows up as **many more tuned channels "
-              "than the untrained control**, with a share below 1 kHz near the mel reference rather than the "
-              "random-tone level.", ""]
+    last = int(df.layer.max())
+
+    def summary(state):
+        g = df[(df.layer == last) & (df.state == state)]
+        tg = g[g.tuned]
+        return len(tg) / max(len(g), 1), (np.mean(tg.peak_hz < 1000) if len(tg) else np.nan)
+
+    (t_tuned, t_low), (u_tuned, u_low) = summary("trained"), summary("untrained")
+    lines += ["", f"At block {last}: trained models have {t_tuned / max(u_tuned, 1e-9):.1f}x as many tuned channels "
+              f"as the untrained control ({100 * t_tuned:.0f}% vs {100 * u_tuned:.0f}%). Below 1 kHz: trained "
+              f"{100 * t_low:.0f}%, untrained {100 * u_low:.0f}%, mel reference {100 * ref_mel:.0f}%, "
+              f"random-tone level {100 * ref_grid:.0f}%. Compare trained against untrained, not against the "
+              f"references alone.", ""]
 
     fig, axes = plt.subplots(2, n_layers, figsize=(4 * n_layers, 8), squeeze=False)
     for row, state in enumerate(("trained", "untrained")):
@@ -254,7 +265,7 @@ def probe_filters(name: str, n_layers: int, lines: list):
 
     deepest = int(df.layer.max())
     fig, ax = plt.subplots(figsize=(7.5, 4.3))
-    bins = np.geomspace(30, 10000, 25)
+    bins = np.geomspace(30, 0.95 * SAMPLE_RATE / 2, 25)
     for state, col in (("trained", "#E07A2F"), ("untrained", "#8A8F98")):
         v = df[(df.layer == deepest) & (df.state == state) & df.tuned].peak_hz
         if len(v):
